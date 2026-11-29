@@ -7,10 +7,12 @@ import jsonschema
 from typer.testing import CliRunner
 
 from pipelines.kb_cli import app
+from pipelines.ontology.catalog import validate_clause_leaf_integrity
 from pipelines.ontology.catalog_checks import (
     SEVERITY_ERROR,
     SEVERITY_WARNING,
     check_catalog,
+    check_clause_controls,
     check_intention_purity,
     check_leaf_coherence,
     has_errors,
@@ -104,3 +106,84 @@ def test_cli_exit_codes(tmp_path):
     warn.write_text(json.dumps({"entities": {U: _leaf(projections={"a": "b"})}}), encoding="utf-8")
     assert runner.invoke(app, ["ontology", "catalog-check", "--catalog", str(warn)]).exit_code == 0
     assert runner.invoke(app, ["ontology", "catalog-check", "--catalog", str(warn), "--strict"]).exit_code == 1
+
+    # --strict sur le catalogue livré : 0 erreur et 0 avertissement.
+    strict_ok = runner.invoke(app, ["ontology", "catalog-check", "--catalog", str(CATALOG), "--strict"])
+    assert strict_ok.exit_code == 0, strict_ok.output
+
+
+def test_clause_controls_rejects_unregistered_clause_and_missing_kb_control(tmp_path):
+    kb_dir = tmp_path / "controls"
+    kb_dir.mkdir()
+    (kb_dir / "CTRL-1.md").write_text("# CTRL-1\n", encoding="utf-8")
+    reg = tmp_path / "clause_controls.json"
+    reg.write_text(
+        json.dumps(
+            {
+                "clauses": {
+                    "urn:archinex:kb:clause:ok:one": {"controls": ["CTRL-1"]},
+                    "urn:archinex:kb:clause:broken:two": {"controls": ["CTRL-MISSING"]},
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    cat = {
+        "entities": {
+            U: _leaf(
+                governed_by_clauses=[
+                    "urn:archinex:kb:clause:ok:one",
+                    "urn:archinex:kb:clause:unknown:three",
+                ]
+            )
+        },
+        "rule_cards": {
+            "data.archinex.edp.multiaxis.deny_x": {
+                "clauses": ["urn:archinex:kb:clause:broken:two"]
+            }
+        },
+    }
+    findings = check_clause_controls(cat, clause_controls_path=reg, controls_dir=kb_dir)
+    codes = sorted((f.code, f.severity, f.urn) for f in findings)
+    assert (
+        "clause_control_missing",
+        SEVERITY_ERROR,
+        "urn:archinex:kb:clause:broken:two",
+    ) in codes
+    assert (
+        "clause_control_missing",
+        SEVERITY_ERROR,
+        "data.archinex.edp.multiaxis.deny_x",
+    ) in codes
+    assert ("unregistered_clause_urn", SEVERITY_ERROR, U) in codes
+
+
+def test_committed_catalog_clauses_have_kb_controls_and_concrete_rationales():
+    cat = load_catalog_document(CATALOG)
+    assert validate_clause_leaf_integrity(cat) == []
+    assert check_catalog(cat) == []
+    reg_path = ROOT / "data" / "kb" / "ontology" / "clause_controls.json"
+    reg = json.loads(reg_path.read_text(encoding="utf-8"))
+    controls_dir = ROOT / "data" / "kb" / "controls"
+    available_controls = {p.stem for p in controls_dir.rglob("*.md")}
+
+    used_clauses = {
+        c
+        for e in cat["entities"].values()
+        if e.get("kind") == "leaf"
+        for c in (e.get("governed_by_clauses") or [])
+    } | {
+        c
+        for card in (cat.get("rule_cards") or {}).values()
+        for c in (card.get("clauses") or [])
+    }
+    assert used_clauses <= set(reg["clauses"])
+    for clause_urn in used_clauses:
+        mapped = reg["clauses"][clause_urn]["controls"]
+        assert mapped and all(ctrl in available_controls for ctrl in mapped)
+
+    sc_triplets = [t for t in cat["triplets"] if t["predicate"] == "satisfies_clause"]
+    assert len(sc_triplets) == 74
+    for t in sc_triplets:
+        assert "à rédiger" not in t["rationale"]
+        assert "à rattacher" not in t["rationale"]

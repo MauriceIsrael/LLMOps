@@ -1,0 +1,517 @@
+{
+  "schema_version": "1.0",
+  "description": "Registre formel des URN de clauses doctrinales (urn:archinex:kb:clause:*) rattachées aux contrôles normatifs de data/kb/controls/.",
+  "clauses": {
+    "urn:archinex:kb:clause:3gpp:ts33_310_cmpv2": {
+      "framework": "3GPP TS 33.310 / TS 33.501 / ISO 27001",
+      "controls": [
+        "3GPP-TS33501-SBI",
+        "ISO-27001-A8-24"
+      ],
+      "rationale": "Enrôlement automatisé des certificats opérateur (CMPv2/NDS-AF) et gouvernance cryptographique des clés selon 3GPP TS 33.501 et ISO/IEC 27001 A.8.24."
+    },
+    "urn:archinex:kb:clause:3gpp:ts33_501_oam_segregation": {
+      "framework": "3GPP TS 33.501 / SecNumCloud / NIS2 / FCAPS",
+      "controls": [
+        "SNC-REQ-02",
+        "NIS2-ART21-2I",
+        "FCAPS-OAM-PROT"
+      ],
+      "rationale": "Ségrégation stricte des plans d'exploitation et d'administration (OAM/OOB) par rapport au trafic utilisateur et aux flux de signalisation."
+    },
+    "urn:archinex:kb:clause:3gpp:ts33_501_sba_security": {
+      "framework": "3GPP TS 33.501",
+      "controls": [
+        "3GPP-TS33501-SBI"
+      ],
+      "rationale": "Protection TLS/mTLS et autorisation par jeton des interfaces fondées sur les services (SBA/SBI) du cœur 5G."
+    },
+    "urn:archinex:kb:clause:3gpp:ts33_501_sec_s6a": {
+      "framework": "3GPP TS 33.501",
+      "controls": [
+        "3GPP-TS33501-SEPP",
+        "3GPP-TS33501-SBI"
+      ],
+      "rationale": "Confidentialité, intégrité et médiation des interfaces d'interconnexion et d'itinérance inter-PLMN."
+    },
+    "urn:archinex:kb:clause:anssi:egress_proxy_whitelist": {
+      "framework": "NIS2 / SecNumCloud / CRA",
+      "controls": [
+        "NIS2-ART21-2I",
+        "SNC-REQ-02",
+        "CRA-ANXI-PI-2J"
+      ],
+      "rationale": "Réduction de la surface d'attaque et contrôle des flux sortants en DMZ par proxy explicite à liste blanche FQDN."
+    },
+    "urn:archinex:kb:clause:anssi:ingress_waf_dmz": {
+      "framework": "NIS2 / CRA / SecNumCloud",
+      "controls": [
+        "NIS2-ART21-2I",
+        "CRA-ANXI-PI-2J",
+        "SNC-REQ-04"
+      ],
+      "rationale": "Filtrage applicatif WAF en DMZ, terminaison TLS durcie et limitation des interfaces exposées."
+    },
+    "urn:archinex:kb:clause:anssi:rgs_hsm_root": {
+      "framework": "ANSSI RGS / SecNumCloud / ISO 27001",
+      "controls": [
+        "SNC-REQ-03",
+        "ISO-27001-A8-24"
+      ],
+      "rationale": "Protection des clés privées racines sur module matériel HSM qualifié et cycle de vie maîtrisé des clés."
+    },
+    "urn:archinex:kb:clause:anssi:rgs_pki_hierarchy": {
+      "framework": "ANSSI RGS / SecNumCloud / ISO 27001 / 3GPP",
+      "controls": [
+        "SNC-REQ-03",
+        "ISO-27001-A8-24",
+        "3GPP-TS33501-SBI"
+      ],
+      "rationale": "Séparation hiérarchique entre autorité racine hors ligne sur HSM et autorités subordonnées émettrices."
+    },
+    "urn:archinex:kb:clause:app:gis_location_fusion": {
+      "framework": "RGPD / 3GPP TS 29.522",
+      "controls": [
+        "RGPD-REQ-PRIVACY-01",
+        "3GPP-TS29522-NEF"
+      ],
+      "rationale": "Minimisation, pseudonymisation et protection des données de géolocalisation temps réel dans les pipelines de fusion et géofencing."
+    },
+    "urn:archinex:kb:clause:app:gis_offline_tiles": {
+      "framework": "3GPP TS 33.179 / NIS2",
+      "controls": [
+        "3GPP-TS33179-ISOLATED",
+        "NIS2-ART21-2C"
+      ],
+      "rationale": "Autonomie cartographique et continuité d'exploitation en mode dégradé ou isolé (IOPS) via cache de tuiles hors ligne."
+    },
+    "urn:archinex:kb:clause:endpoint:app_sandboxing": {
+      "framework": "ISO 27001 / CRA",
+      "controls": [
+        "ISO-27001-A8-01",
+        "CRA-ANXI-PI-2D",
+        "CRA-REQ-SECBYDES-02"
+      ],
+      "rationale": "Cloisonnement inter-applicatif et séparation du profil professionnel sur les terminaux."
+    },
+    "urn:archinex:kb:clause:endpoint:kiosk_cobo": {
+      "framework": "ISO 27001 / CRA",
+      "controls": [
+        "ISO-27001-A8-01",
+        "CRA-ANXI-PI-2B",
+        "CRA-REQ-SECBYDES-02"
+      ],
+      "rationale": "Verrouillage par défaut en mode kiosque dédié (COBO) avec liste blanche applicative stricte."
+    },
+    "urn:archinex:kb:clause:endpoint:local_encryption": {
+      "framework": "CRA / ISO 27001",
+      "controls": [
+        "CRA-ANXI-PI-2E",
+        "ISO-27001-A8-24",
+        "CRA-REQ-SECBYDES-02"
+      ],
+      "rationale": "Chiffrement matériel local des données stockées sur terminal (FBE) et protection des clés dans un keystore matériel."
+    },
+    "urn:archinex:kb:clause:endpoint:mdm_enrollment": {
+      "framework": "ISO 27001 / PPDR",
+      "controls": [
+        "ISO-27001-A8-01",
+        "PPDR-DEVICE-RUGGED"
+      ],
+      "rationale": "Enrôlement supervisé et gouvernance centralisée de la flotte de terminaux durcis."
+    },
+    "urn:archinex:kb:clause:endpoint:mdm_sovereign": {
+      "framework": "ISO 27001 / SecNumCloud",
+      "controls": [
+        "ISO-27001-A8-01",
+        "SNC-REQ-01"
+      ],
+      "rationale": "Administration MDM/EMM souveraine et localisée en environnement maîtrisé sans dépendance extra-européenne."
+    },
+    "urn:archinex:kb:clause:endpoint:os_hardening": {
+      "framework": "CRA / ISO 27001",
+      "controls": [
+        "CRA-REQ-SECBYDES-02",
+        "CRA-ANXI-PI-2B",
+        "ISO-27001-A8-01"
+      ],
+      "rationale": "Configuration sécurisée par défaut du système d'exploitation terminal avec Verified Boot et contrôle d'accès obligatoire."
+    },
+    "urn:archinex:kb:clause:endpoint:ota_updates": {
+      "framework": "CRA",
+      "controls": [
+        "CRA-REQ-VULN-01",
+        "CRA-ANXI-PI-2C",
+        "CRA-ANXI-PII-7"
+      ],
+      "rationale": "Distribution sécurisée de mises à jour OTA signées avec partitionnement A/B et retour arrière automatique."
+    },
+    "urn:archinex:kb:clause:endpoint:pki_scep_est": {
+      "framework": "ISO 27001 / 3GPP TS 33.179",
+      "controls": [
+        "ISO-27001-A8-24",
+        "3GPP-TS33179-AFFILIATION"
+      ],
+      "rationale": "Provisionnement et renouvellement automatisés des certificats d'authentification mutuelle des terminaux."
+    },
+    "urn:archinex:kb:clause:facilities:dual_feed_2n": {
+      "framework": "TELCO-RESIL / Directive CER",
+      "controls": [
+        "TELCO-RESIL-TIER4",
+        "CER-ART13-RESIL"
+      ],
+      "rationale": "Redondance électrique 2N des alimentations et résilience physique des sites critiques."
+    },
+    "urn:archinex:kb:clause:facilities:timing_ptp_gnss": {
+      "framework": "TELCO-RESIL",
+      "controls": [
+        "TELCO-RESIL-GNSS-HOLDOVER",
+        "TELCO-RESIL-PTP-01"
+      ],
+      "rationale": "Synchronisation temps/fréquence déterministe IEEE 1588v2 PTP et autonomie de maintien (holdover) en cas de brouillage GNSS."
+    },
+    "urn:archinex:kb:clause:facilities:ups_backup": {
+      "framework": "Directive CER / ISO 22301",
+      "controls": [
+        "CER-ART13-RESIL",
+        "ISO-22301-BCP"
+      ],
+      "rationale": "Secours électrique local par onduleur et continuité des équipements critiques face aux coupures secteur."
+    },
+    "urn:archinex:kb:clause:infrastructure:baremetal_sylva": {
+      "framework": "CRA / ISO 27001 / 3GPP SCAS",
+      "controls": [
+        "CRA-REQ-SECBYDES-02",
+        "ISO-27001-A8-09",
+        "3GPP-TS33926-SCAS"
+      ],
+      "rationale": "Homologation matérielle des serveurs bare-metal, gestion de configuration GitOps sans dérive et assurance SCAS/NESAS."
+    },
+    "urn:archinex:kb:clause:infrastructure:sylva_standard_nis2": {
+      "framework": "NIS2 / ISO 27001 / SecNumCloud",
+      "controls": [
+        "NIS2-ART21-2E",
+        "ISO-27001-A8-09",
+        "SNC-REQ-04"
+      ],
+      "rationale": "Sécurité du cycle de vie CaaS, durcissement des hôtes/conteneurs et maîtrise déclarative des configurations."
+    },
+    "urn:archinex:kb:clause:iso27001:a10_cryptography": {
+      "framework": "ISO/IEC 27001 (A.8.24 / ex-A.10)",
+      "controls": [
+        "ISO-27001-A8-24"
+      ],
+      "rationale": "Politique d'utilisation de la cryptographie et gestion sécurisée des clés tout au long de leur cycle de vie."
+    },
+    "urn:archinex:kb:clause:iso27001:a12_backup": {
+      "framework": "ISO/IEC 27001 / ISO 22301",
+      "controls": [
+        "ISO-27001-A8-28",
+        "ISO-22301-BCP"
+      ],
+      "rationale": "Protection de l'intégrité des sauvegardes et capacité de restauration pour la continuité d'activité."
+    },
+    "urn:archinex:kb:clause:iso27001:a12_logging_monitoring": {
+      "framework": "ISO/IEC 27001 (A.8.28 / ex-A.12.4)",
+      "controls": [
+        "ISO-27001-A8-28"
+      ],
+      "rationale": "Protection des journaux d'événements contre toute altération et garantie d'intégrité pour l'audit."
+    },
+    "urn:archinex:kb:clause:iso27001:a9_access_control": {
+      "framework": "ISO/IEC 27001 / NIS2",
+      "controls": [
+        "ISO-27001-A5-15",
+        "NIS2-ART21-2I"
+      ],
+      "rationale": "Contrôle d'accès fondé sur le moindre privilège et maîtrise des accès internes et fournisseurs."
+    },
+    "urn:archinex:kb:clause:mcx:embms_5mbs": {
+      "framework": "3GPP TS 33.179 / TS 37.579",
+      "controls": [
+        "3GPP-TS33179-KMS",
+        "3GPP-TS37579-ICS"
+      ],
+      "rationale": "Chiffrement média de bout en bout via KMS et conformité d'interopérabilité des flux multicast/broadcast MCX eMBMS/5MBS."
+    },
+    "urn:archinex:kb:clause:net:dnssec_rpz": {
+      "framework": "NIS2",
+      "controls": [
+        "NIS2-ART21-2E",
+        "NIS2-ART21-2J"
+      ],
+      "rationale": "Authentification cryptographique des résolutions DNS (DNSSEC) et filtrage de menaces par zones RPZ."
+    },
+    "urn:archinex:kb:clause:net:evpn_overlay": {
+      "framework": "NIS2 / TELCO-RESIL",
+      "controls": [
+        "NIS2-ART21-2C",
+        "TELCO-RESIL-MTBF"
+      ],
+      "rationale": "Architecture de fabrique BGP EVPN/VXLAN segmentée et résiliente assurant la disponibilité des plans réseau."
+    },
+    "urn:archinex:kb:clause:net:spine_leaf_uplinks": {
+      "framework": "NIS2 / TELCO-RESIL",
+      "controls": [
+        "NIS2-ART21-2C",
+        "TELCO-RESIL-MTBF"
+      ],
+      "rationale": "Redondance physique dual-ToR par baie éliminant les points de défaillance uniques d'accès réseau."
+    },
+    "urn:archinex:kb:clause:nis2:art21_access_control": {
+      "framework": "NIS2 Article 21.2.i",
+      "controls": [
+        "NIS2-ART21-2I"
+      ],
+      "rationale": "Gestion stricte des droits d'accès, des actifs et des identifiants par baux dynamiques sans secret statique."
+    },
+    "urn:archinex:kb:clause:nis2:art21_backup_continuity": {
+      "framework": "NIS2 Article 21.2.c",
+      "controls": [
+        "NIS2-ART21-2C"
+      ],
+      "rationale": "Gestion des sauvegardes immuables (WORM) garantissant la résilience face aux rançongiciels."
+    },
+    "urn:archinex:kb:clause:nis2:art21_business_continuity": {
+      "framework": "NIS2 Article 21.2.c / ISO 22301",
+      "controls": [
+        "NIS2-ART21-2C",
+        "ISO-22301-BCP"
+      ],
+      "rationale": "Plan de continuité et de reprise d'activité multi-sites garantissant les objectifs RPO/RTO et l'arbitrage de quorum."
+    },
+    "urn:archinex:kb:clause:nis2:art21_crypto": {
+      "framework": "NIS2 Article 21.2.h / ISO 27001",
+      "controls": [
+        "NIS2-ART21-2H",
+        "ISO-27001-A8-24"
+      ],
+      "rationale": "Politique de chiffrement fort au repos et en transit avec gestion centralisée des clés."
+    },
+    "urn:archinex:kb:clause:nis2:art21_incident_handling": {
+      "framework": "NIS2 Articles 21.2.b & 23.1",
+      "controls": [
+        "NIS2-ART21-2B",
+        "NIS2-ART23-1"
+      ],
+      "rationale": "Détection, collecte SIEM centralisée et capacité de notification des incidents significatifs sous délais réglementaires."
+    },
+    "urn:archinex:kb:clause:nis2:art21_mfa": {
+      "framework": "NIS2 Article 21.2.j",
+      "controls": [
+        "NIS2-ART21-2J"
+      ],
+      "rationale": "Authentification multifacteur robuste (FIDO2/OIDC) sur tous les accès d'administration et privilégiés."
+    },
+    "urn:archinex:kb:clause:nis2:art21_network_segregation": {
+      "framework": "NIS2 Article 21.2.i / SecNumCloud",
+      "controls": [
+        "NIS2-ART21-2I",
+        "SNC-REQ-02"
+      ],
+      "rationale": "Cloisonnement réseau en zones de sécurité étanches limitant les mouvements latéraux."
+    },
+    "urn:archinex:kb:clause:nis2:art21_zerotrust": {
+      "framework": "NIS2 Article 21.2.j / 3GPP TS 33.501",
+      "controls": [
+        "NIS2-ART21-2J",
+        "3GPP-TS33501-SBI"
+      ],
+      "rationale": "Communications inter-services systématiquement authentifiées et chiffrées (mTLS/SPIFFE) selon une approche Zero Trust."
+    },
+    "urn:archinex:kb:clause:nis2:oam_strict_bastion": {
+      "framework": "SecNumCloud / NIS2 / FCAPS",
+      "controls": [
+        "SNC-REQ-02",
+        "NIS2-ART21-2I",
+        "FCAPS-OAM-PROT"
+      ],
+      "rationale": "Médiation obligatoire de tout accès vers la zone OAM par un bastion PAM à rupture protocolaire et enregistrement de session."
+    },
+    "urn:archinex:kb:clause:nis2:vault_hsm_unseal": {
+      "framework": "SecNumCloud / NIS2 / ISO 27001",
+      "controls": [
+        "SNC-REQ-03",
+        "NIS2-ART21-2H",
+        "ISO-27001-A8-24"
+      ],
+      "rationale": "Protection matérielle de la clé de scellement du coffre de secrets par HSM PKCS#11."
+    },
+    "urn:archinex:kb:clause:obs:opentelemetry_standard": {
+      "framework": "FCAPS / ISO 27001 / SecNumCloud",
+      "controls": [
+        "FCAPS-OAM-PROT",
+        "ISO-27001-A8-28",
+        "SNC-REQ-05"
+      ],
+      "rationale": "Collecte normalisée (OpenTelemetry) des métriques, traces et journaux vers la pile de télémétrie SOC/NOC."
+    },
+    "urn:archinex:kb:clause:obs:slo_runbook_annotation": {
+      "framework": "ITIL / FCAPS / NIS2",
+      "controls": [
+        "ITIL-SERV-MGMT",
+        "FCAPS-OAM-PROT",
+        "NIS2-ART21-2B"
+      ],
+      "rationale": "Traçabilité des consignes d'intervention (runbooks) sur chaque alerte SLO pour accélérer le traitement des incidents."
+    },
+    "urn:archinex:kb:clause:oss:cmdb_consistency": {
+      "framework": "ITIL / ISO 27001",
+      "controls": [
+        "ITIL-SERV-MGMT",
+        "ISO-27001-A8-09"
+      ],
+      "rationale": "Cohérence continue entre le référentiel Source-of-Truth OSS/Nautobot et la CMDB ITSM."
+    },
+    "urn:archinex:kb:clause:oss:mno_mocn_adaptation": {
+      "framework": "ITIL / 3GPP TS 29.522",
+      "controls": [
+        "ITIL-SERV-MGMT",
+        "3GPP-TS29522-NEF"
+      ],
+      "rationale": "Adaptation standardisée des interfaces d'exploitation multi-opérateurs MOCN vers la médiation OSS."
+    },
+    "urn:archinex:kb:clause:oss:service_assurance_probes": {
+      "framework": "FCAPS / ITIL / TELCO-RESIL",
+      "controls": [
+        "FCAPS-OAM-PROT",
+        "ITIL-SERV-MGMT",
+        "TELCO-RESIL-MTBF"
+      ],
+      "rationale": "Supervision active bout-en-bout non invasive des indicateurs QoS 5QI et de disponibilité."
+    },
+    "urn:archinex:kb:clause:oss:unified_nrm_mediation": {
+      "framework": "ITIL / 3GPP TS 28.104",
+      "controls": [
+        "ITIL-SERV-MGMT",
+        "3GPP-TS28104-MDA"
+      ],
+      "rationale": "Normalisation des modèles de ressources réseau (3GPP NRM TS 28.532) pour l'exploitation unifiée."
+    },
+    "urn:archinex:kb:clause:plat:signed_oci_images": {
+      "framework": "CRA / ISO 27001",
+      "controls": [
+        "CRA-REQ-VULN-01",
+        "CRA-REQ-SECBYDES-02",
+        "ISO-27001-A8-08"
+      ],
+      "rationale": "Vérification cryptographique des signatures d'artéfacts OCI (Cosign) et blocage des vulnérabilités critiques."
+    },
+    "urn:archinex:kb:clause:platform:isoprod_parity": {
+      "framework": "NIS2 / ISO 27001",
+      "controls": [
+        "NIS2-ART21-2E",
+        "ISO-27001-A8-09"
+      ],
+      "rationale": "Parité structurelle entre les paliers recette et production (Iso-Prod) et maîtrise des changements GitOps."
+    },
+    "urn:archinex:kb:clause:res:gameday_cadence": {
+      "framework": "NIS2 / ISO 22301",
+      "controls": [
+        "NIS2-ART21-2F",
+        "ISO-22301-BCP"
+      ],
+      "rationale": "Évaluation périodique de l'efficacité des mesures de reprise par exercices trimestriels automatisés."
+    },
+    "urn:archinex:kb:clause:res:rpo_threshold": {
+      "framework": "NIS2 / ISO 22301 / SecNumCloud",
+      "controls": [
+        "NIS2-ART21-2C",
+        "ISO-22301-BCP",
+        "SNC-REQ-06"
+      ],
+      "rationale": "Respect d'un objectif de perte de données maximale (RPO) borné pour les architectures de secours actif/passif."
+    },
+    "urn:archinex:kb:clause:sec:user_plane_isolation": {
+      "framework": "NIS2 / 3GPP TS 33.501",
+      "controls": [
+        "NIS2-ART21-2I",
+        "3GPP-TS33501-SBI"
+      ],
+      "rationale": "Isolation stricte de la zone du plan usager (UPF) pour prévenir toute fuite ou rebond vers le plan de gestion."
+    },
+    "urn:archinex:kb:clause:security:pqc_agility": {
+      "framework": "NIS2 / ISO 27001",
+      "controls": [
+        "NIS2-ART21-2H",
+        "ISO-27001-A8-24"
+      ],
+      "rationale": "Préparation à la cryptographie post-quantique par hybridation ML-KEM/ML-DSA et crypto-agilité des échanges."
+    },
+    "urn:archinex:kb:clause:smo:hitl_remediation": {
+      "framework": "3GPP TS 28.104 / ITIL / NIS2",
+      "controls": [
+        "3GPP-TS28104-MDA",
+        "ITIL-SERV-MGMT",
+        "NIS2-ART21-2A"
+      ],
+      "rationale": "Validation humaine obligatoire (Human-in-the-Loop) pour les actions critiques d'automatisation en boucle fermée SMO."
+    },
+    "urn:archinex:kb:clause:storage:csi_replication": {
+      "framework": "NIS2 / ISO 22301",
+      "controls": [
+        "NIS2-ART21-2C",
+        "ISO-22301-BCP"
+      ],
+      "rationale": "Réplication synchrone multi-baies des volumes persistants CSI garantissant la disponibilité des données."
+    },
+    "urn:archinex:kb:clause:storage:object_versioning": {
+      "framework": "NIS2 / ISO 27001",
+      "controls": [
+        "NIS2-ART21-2C",
+        "ISO-27001-A8-28"
+      ],
+      "rationale": "Activation du versionnage et du codage à effacement sur le stockage objet pour prévenir la perte accidentelle ou malveillante."
+    },
+    "urn:archinex:kb:clause:telecom:5g_slicing_isolation": {
+      "framework": "3GPP TS 33.501 / NIS2",
+      "controls": [
+        "3GPP-TS33501-SBI",
+        "NIS2-ART21-2I"
+      ],
+      "rationale": "Isolement logique et cloisonnement des tranches 5G (S-NSSAI, DNN, 5QI) contre toute interférence inter-tranches."
+    },
+    "urn:archinex:kb:clause:telecom:atsss": {
+      "framework": "3GPP TS 33.501 / NIS2",
+      "controls": [
+        "3GPP-TS33501-SEPP",
+        "NIS2-ART21-2J"
+      ],
+      "rationale": "Sécurisation et chiffrement des accès hybrides ATSSS 5G/WLAN traversant des réseaux d'accès non-3GPP."
+    },
+    "urn:archinex:kb:clause:telecom:esim_smdp_onprem": {
+      "framework": "GSMA SAS / SGP.22 / SecNumCloud",
+      "controls": [
+        "GSMA-SAS-EAL4",
+        "GSMA-SGP22-RSP",
+        "SNC-REQ-03"
+      ],
+      "rationale": "Hébergement souverain déconnecté du serveur SM-DP+ adossé à un HSM qualifié et certifié selon les exigences GSMA."
+    },
+    "urn:archinex:kb:clause:telecom:esim_smdp_sas_sm": {
+      "framework": "GSMA SAS / SGP.22",
+      "controls": [
+        "GSMA-SAS-EAL4",
+        "GSMA-SGP22-RSP"
+      ],
+      "rationale": "Accréditation GSMA SAS-SM du service de provisionnement eSIM SM-DP+ et séparation des tâches à 4 yeux."
+    },
+    "urn:archinex:kb:clause:telecom:n3iwf_ipsec": {
+      "framework": "3GPP TS 33.501 / NIS2",
+      "controls": [
+        "3GPP-TS33501-SEPP",
+        "NIS2-ART21-2H"
+      ],
+      "rationale": "Encapsulation IPsec IKEv2 EAP-AKA' obligatoire de bout en bout pour l'interworking WLAN non-3GPP (N3IWF/ePDG)."
+    },
+    "urn:archinex:kb:clause:telecom:oob_isolation": {
+      "framework": "SecNumCloud / FCAPS / NIS2",
+      "controls": [
+        "SNC-REQ-02",
+        "FCAPS-OAM-PROT",
+        "NIS2-ART21-2I"
+      ],
+      "rationale": "Isolation physique et logique des interfaces de management hors-bande (BMC/iLO/Redfish) dans une VRF OOB dédiée."
+    }
+  }
+}

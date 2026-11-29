@@ -16,12 +16,18 @@ Les instances concrètes (identifiants, tenants, sous-réseaux, VLAN) sont une d
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 SEVERITY_ERROR = "error"
 SEVERITY_WARNING = "warning"
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_CLAUSE_CONTROLS_PATH = Path("data/kb/ontology/clause_controls.json")
+DEFAULT_KB_CONTROLS_DIR = Path("data/kb/controls")
 
 _IPV4 = re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?:/\d{1,2})?(?![\w.])")
 _MAC = re.compile(r"(?<![\w:-])(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}(?![\w:-])")
@@ -231,11 +237,166 @@ def check_triplet_ids(triplets: list[dict[str, Any]]) -> list[CatalogFinding]:
     ]
 
 
-def check_catalog(catalog: dict[str, Any]) -> list[CatalogFinding]:
+def _resolve_kb_paths(
+    clause_controls_path: Path | None,
+    controls_dir: Path | None,
+) -> tuple[Path | None, Path | None]:
+    if clause_controls_path is None:
+        if DEFAULT_CLAUSE_CONTROLS_PATH.is_file():
+            clause_controls_path = DEFAULT_CLAUSE_CONTROLS_PATH
+        elif (_REPO_ROOT / DEFAULT_CLAUSE_CONTROLS_PATH).is_file():
+            clause_controls_path = _REPO_ROOT / DEFAULT_CLAUSE_CONTROLS_PATH
+    if controls_dir is None:
+        if DEFAULT_KB_CONTROLS_DIR.is_dir():
+            controls_dir = DEFAULT_KB_CONTROLS_DIR
+        elif (_REPO_ROOT / DEFAULT_KB_CONTROLS_DIR).is_dir():
+            controls_dir = _REPO_ROOT / DEFAULT_KB_CONTROLS_DIR
+    return clause_controls_path, controls_dir
+
+
+def check_clause_controls(
+    catalog: dict[str, Any],
+    *,
+    clause_controls_path: Path | None = None,
+    controls_dir: Path | None = None,
+) -> list[CatalogFinding]:
+    """Vérifie que chaque URN de clause (feuilles et fiches de règles) est enregistrée et rattachée à des contrôles KB existants."""
+    explicit = clause_controls_path is not None or controls_dir is not None
+    reg_path, kb_dir = _resolve_kb_paths(clause_controls_path, controls_dir)
+    if reg_path is None or kb_dir is None:
+        return []
+    if not reg_path.is_file():
+        if not explicit:
+            return []
+        return [
+            CatalogFinding(
+                "clause_registry_missing",
+                SEVERITY_ERROR,
+                str(reg_path),
+                "clause_controls",
+                f"clause controls registry '{reg_path}' does not exist.",
+            )
+        ]
+    if not kb_dir.is_dir():
+        if not explicit:
+            return []
+        return [
+            CatalogFinding(
+                "kb_controls_dir_missing",
+                SEVERITY_ERROR,
+                str(kb_dir),
+                "clause_controls",
+                f"KB controls directory '{kb_dir}' does not exist.",
+            )
+        ]
+
+    raw = json.loads(reg_path.read_text(encoding="utf-8"))
+    clauses: dict[str, Any] = raw.get("clauses") or {}
+    available_controls = {p.stem for p in kb_dir.rglob("*.md")}
+    findings: list[CatalogFinding] = []
+    valid_clauses: set[str] = set()
+
+    for clause_urn, entry in sorted(clauses.items()):
+        ctrl_ids = entry.get("controls") if isinstance(entry, dict) else None
+        if not isinstance(ctrl_ids, list) or not ctrl_ids:
+            findings.append(
+                CatalogFinding(
+                    "clause_without_controls",
+                    SEVERITY_ERROR,
+                    clause_urn,
+                    "clause_controls",
+                    f"clause '{clause_urn}' in registry has no mapped KB controls.",
+                )
+            )
+            continue
+        missing = [cid for cid in ctrl_ids if str(cid) not in available_controls]
+        if missing:
+            for cid in missing:
+                findings.append(
+                    CatalogFinding(
+                        "clause_control_missing",
+                        SEVERITY_ERROR,
+                        clause_urn,
+                        "clause_controls",
+                        f"clause '{clause_urn}' references KB control '{cid}' which does not exist in '{kb_dir}'.",
+                    )
+                )
+        else:
+            valid_clauses.add(clause_urn)
+
+    entities = catalog.get("entities") or {}
+    for urn, e in sorted(entities.items()):
+        if e.get("kind") != "leaf":
+            continue
+        for clause_urn in e.get("governed_by_clauses") or []:
+            if clause_urn not in clauses:
+                findings.append(
+                    CatalogFinding(
+                        "unregistered_clause_urn",
+                        SEVERITY_ERROR,
+                        urn,
+                        "governed_by_clauses",
+                        f"clause '{clause_urn}' is not registered in '{reg_path}'.",
+                    )
+                )
+            elif clause_urn not in valid_clauses:
+                findings.append(
+                    CatalogFinding(
+                        "clause_control_missing",
+                        SEVERITY_ERROR,
+                        urn,
+                        "governed_by_clauses",
+                        f"clause '{clause_urn}' has missing or invalid KB control links in '{reg_path}'.",
+                    )
+                )
+
+    cards: dict[str, Any] = catalog.get("rule_cards") or {}
+    for rule, card in sorted(cards.items()):
+        for clause_urn in (card.get("clauses") or []) if isinstance(card, dict) else []:
+            if clause_urn not in clauses:
+                findings.append(
+                    CatalogFinding(
+                        "unregistered_clause_urn",
+                        SEVERITY_ERROR,
+                        rule,
+                        f"rule_cards[{rule}].clauses",
+                        f"clause '{clause_urn}' in rule card '{rule}' is not registered in '{reg_path}'.",
+                    )
+                )
+            elif clause_urn not in valid_clauses:
+                findings.append(
+                    CatalogFinding(
+                        "clause_control_missing",
+                        SEVERITY_ERROR,
+                        rule,
+                        f"rule_cards[{rule}].clauses",
+                        f"clause '{clause_urn}' in rule card '{rule}' has missing or invalid KB control links in '{reg_path}'.",
+                    )
+                )
+
+    return findings
+
+
+def check_catalog(
+    catalog: dict[str, Any],
+    *,
+    clause_controls_path: Path | None = None,
+    controls_dir: Path | None = None,
+) -> list[CatalogFinding]:
     """Tous les contrôles ; la liste est triée de façon déterministe."""
     entities = catalog.get("entities") or {}
-    findings = [*check_leaf_coherence(entities), *check_intention_purity(entities), *check_rule_cards(catalog),
-                *check_enumerations(catalog), *check_triplet_ids(catalog.get("triplets") or [])]
+    findings = [
+        *check_leaf_coherence(entities),
+        *check_intention_purity(entities),
+        *check_rule_cards(catalog),
+        *check_enumerations(catalog),
+        *check_triplet_ids(catalog.get("triplets") or []),
+        *check_clause_controls(
+            catalog,
+            clause_controls_path=clause_controls_path,
+            controls_dir=controls_dir,
+        ),
+    ]
     return sorted(findings, key=lambda f: (f.severity != SEVERITY_ERROR, f.urn, f.code, f.path))
 
 

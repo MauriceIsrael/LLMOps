@@ -107,7 +107,8 @@ def test_isolation_scale_is_ordered_weakest_first_with_five_levels():
     [
         ("telecom:network:oob", {"deny_shared_oob_network", "deny_invalid_device_status", "deny_insufficient_interfaces",
                                  "deny_missing_oob_ip", "deny_bmc_oob_drift"}),
-        ("security:zone:oam", {"deny_missing_oam_zone", "deny_weak_oam_isolation", "deny_oam_without_bastion_requirement"}),
+        ("security:zone:oam", {"deny_missing_oam_zone", "deny_weak_oam_isolation", "deny_oam_without_bastion_requirement",
+                                 "deny_direct_oam_access_outside_bastion"}),
     ],
 )
 def test_oob_and_oam_carry_exactly_the_executable_rules_and_each_has_a_card(leaf, expected_rules):
@@ -131,3 +132,19 @@ def test_user_plane_declares_a_real_isolation_level_and_a_separate_forwarding_pr
 def test_committed_catalog_has_no_error_from_any_family():
     findings = check_catalog(load_catalog_document(CATALOG))
     assert [f.to_dict() for f in findings if f.severity == SEVERITY_ERROR] == []
+
+
+def test_every_oracle_rule_in_committed_catalog_has_a_card_and_valid_clauses():
+    cat = load_catalog_document(CATALOG)
+    used_rules = {
+        rule
+        for e in cat["entities"].values()
+        if e.get("kind") == "leaf"
+        for rule in (e.get("oracle_rules") or [])
+    }
+    assert len(used_rules) == 55
+    assert used_rules == set(cat["rule_cards"])
+    assert cat["rule_cards"]["data.archinex.edp.adr015.deny_user_plane_management_leak"]["clauses"] == [
+        "urn:archinex:kb:clause:sec:user_plane_isolation"
+    ]
+    assert check_catalog(cat) == []

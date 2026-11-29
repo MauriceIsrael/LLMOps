@@ -236,7 +236,7 @@ Identifiants en collision avec le Hub (contenu différent), renumérotés :
 - `tr-012` → `tr-mig-008`
 - `tr-013` → `tr-mig-009`
 
-Triplets `satisfies_clause` générés : 37 (justification « reprise de la fixture, à rédiger »).
+Triplets `satisfies_clause` générés lors de la migration : 37 (`tr-sc-018` à `tr-sc-054`, justifications initiales « à rédiger » **complétées et rattachées aux contrôles KB lors de la relecture experte #417** ; complétés par `tr-sc-055`..`tr-sc-074`, soit 74 triplets `satisfies_clause` au total sur 225 triplets).
 
 Triplets de la source écartés :
 - `tr-001` : triplet déjà présent (même sujet, prédicat, objet)
@@ -277,4 +277,35 @@ Triplets de la source écartés :
 - `tr-072` : triplet déjà présent (même sujet, prédicat, objet)
 - `tr-073` : triplet déjà présent (même sujet, prédicat, objet)
 - `tr-074` : triplet déjà présent (même sujet, prédicat, objet)
+
+## Relecture experte et arbitrages (issue #417)
+
+Statut : **relecture complète validée (`catalog-check --strict` : 0 erreur, 0 avertissement)**.
+
+### 1. Arbitrage des 2 conflits restants
+
+1. **`urn:archinex:ontology:concept:telco_cloud_platform` (`domain`)** :
+   - **Décision** : valeur Hub **`"telecom"`** confirmée (contre `"infrastructure"` côté fixture Archinex).
+   - **Justification** : ce concept HLD représente la plateforme cloud télécom de bout en bout ; les feuilles techniques d'infrastructure (`infrastructure:compute:*`, `infrastructure:server:*`) portent déjà le domaine `"infrastructure"`.
+2. **`urn:archinex:ontology:infrastructure:compute:suse_telco_cloud_sylva` (`hydration_template.nautobot_device.dataplane_profile`)** :
+   - **Décision** : **arbitrage combiné CIS + Cilium + NIS2** — `"CNI Cilium Standard + Hardening CIS Benchmark L2 + NetworkPolicies NIS2"` (révision `2 → 3`).
+   - **Justification** : réunit l'exigence de durcissement système CIS Benchmark L2 (Hub) avec la pile CNI Cilium et les NetworkPolicies NIS2 (Archinex), en cohérence avec `governed_by_clauses` (`infrastructure:sylva_standard_nis2`).
+
+### 2. Confirmation des 8 conflits déjà résolus (PR #201 & #417)
+
+- **`urn:archinex:ontology:security:zone:oam`** (`keywords`, `hydration_template`, `governed_by_clauses`, `oracle_rules+projections`) : fusion des 14 mots-clés, gabarit nettoyé (`ZONE-OAM-SECURE`, `mfa_enforced: true`), 3 clauses fusionnées (`nis2:oam_strict_bastion`, `3gpp:ts33_501_oam_segregation`, `nis2:art21_network_segregation`), règles exécutables alignées (`deny_missing_oam_zone`, `deny_weak_oam_isolation`, `deny_oam_without_bastion_requirement`) et étendues en `#417` avec `deny_direct_oam_access_outside_bastion` (révision `3 → 4`).
+- **`urn:archinex:ontology:telecom:network:oob`** (`keywords`, `hydration_template`, `governed_by_clauses`, `oracle_rules+projections`) : fusion des 12 mots-clés, gabarit nettoyé (`OOB-MGMT-VRF`, `dhcp_isolated: true` sans `vlan_id` ni `subnet`), 2 clauses fusionnées (`telecom:oob_isolation`, `3gpp:ts33_501_oam_segregation`), 5 règles exécutables et projections `{requires_dedicated_vrf: true, required_status: "planned", min_interfaces: 2}`.
+
+### 3. Confirmation des retraits de doublons et données de projet
+
+- **5 doublons d'URN retirés (`URN_TWINS`)** : confirmés ; les 5 URN historiques Hub sont définitivement retirées au profit des URN canoniques conservées, sans perte relationnelle ni lien pendant.
+- **42 données de projet retirées** : confirmées ; aucune marque de projet (`REQ-*`, lot, identifiant de tenant ou de nœud) ne subsiste dans `data/snapshots/ontology_export.json`.
+
+### 4. Complétude clauses → contrôles KB, rationales et fiches de règles (`55/55`)
+
+- **Registre KB (`data/kb/ontology/clause_controls.json`)** : l'ensemble des **62 URN de clauses** (`48` existantes + `14` nouvelles couvrant les `16` feuilles sans clauses) est rattaché à des contrôles vérifiés dans `data/kb/controls/` et contrôlé en erreur bloquante par `pipelines/ontology/catalog_checks.py`.
+- **Justifications `satisfies_clause`** : les **37** justifications provisoires (`tr-sc-018` à `tr-sc-054`), les **2** rattachements `tr-sc-055`..`tr-sc-056` et les **18** nouveaux triplets `tr-sc-057`..`tr-sc-074` (total `74` triplets `satisfies_clause`) sont rédigés avec référence explicite aux contrôles KB.
+- **Fiches de règles (`rule_cards`)** : les **45** fiches manquantes ainsi que `deny_direct_oam_access_outside_bastion` sont rédigées (**55/55** règles couvertes) et `deny_user_plane_management_leak.clauses` est complété (`urn:archinex:kb:clause:sec:user_plane_isolation`).
+- **Identifiants de triplets** : la seconde occurrence de `tr-014`..`tr-016` a été renumérotée en `tr-014b`..`tr-016b` (0 doublon).
+
 
