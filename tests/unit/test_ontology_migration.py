@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from pipelines.ontology.catalog import validate_clause_leaf_integrity
-from pipelines.ontology.catalog_checks import SEVERITY_ERROR, SEVERITY_WARNING, check_catalog
+from pipelines.ontology.catalog_checks import SEVERITY_ERROR, check_catalog
 from pipelines.ontology.catalog_file import load_catalog_document
 from scripts.migrate_ontology_from_fixture import (
     PROJECT_MARK,
@@ -156,11 +156,13 @@ def test_every_leaf_with_rules_has_its_parameters():
             assert e.get("projections"), urn
 
 
-def test_known_duplicate_triplet_ids_are_reported_as_warnings():
-    """Le Hub portait déjà trois identifiants dupliqués (tr-014 à tr-016) : signalés, pas renumérotés ici."""
-    dups = [f for f in check_catalog(load_catalog_document(CATALOG)) if f.code == "duplicate_triplet_id"]
-    assert {f.urn for f in dups} == {"tr-014", "tr-015", "tr-016"}
-    assert all(f.severity == SEVERITY_WARNING for f in dups)
+def test_committed_catalog_has_no_duplicate_triplet_ids_and_no_findings():
+    """Les doublons historiques tr-014..tr-016 ont été renumérotés (tr-014b..tr-016b) et le catalogue est sans finding."""
+    cat = load_catalog_document(CATALOG)
+    findings = check_catalog(cat)
+    assert [f for f in findings if f.code == "duplicate_triplet_id"] == []
+    assert findings == []
+    assert {"tr-014b", "tr-015b", "tr-016b"} <= {t["id"] for t in cat["triplets"]}
 
 
 def test_guard_fails_when_project_data_would_survive(monkeypatch):

@@ -48,7 +48,7 @@ Une règle d'oracle nommée dans `oracle_rules` est une promesse : « cette feui
 | `evidence_drift` | où la preuve se lit en dérive (état réel de l'outil en aval), ou `null` |
 | `clauses` | les clauses visées |
 
-`kb ontology catalog-check` : une règle **sans fiche** est un avertissement (`rule_without_card`) ; une fiche qui lit un paramètre que la feuille ne porte pas est une **erreur** ; une fiche orpheline ou qui cite une clause absente de la feuille est un avertissement. Avec `--strict`, les avertissements échouent. Les fiches des règles OOB et OAM sont écrites ; celles des autres règles restent à écrire (le nombre figure dans la sortie de `catalog-check`).
+`kb ontology catalog-check` : une règle **sans fiche** est un avertissement (`rule_without_card`) ; une fiche qui lit un paramètre que la feuille ne porte pas est une **erreur** ; une fiche orpheline ou qui cite une clause absente de la feuille est un avertissement. Avec `--strict`, les avertissements échouent. L'ensemble des **55/55** règles d'oracle (incluant les règles OOB, OAM — dont `deny_direct_oam_access_outside_bastion` — et les 45 règles multi-axes complémentaires) dispose désormais de sa fiche dans `rule_cards`, et `catalog-check --strict` passe avec 0 erreur et 0 avertissement.
 
 ### Énumérations ordonnées (`enumerations`)
 
@@ -74,8 +74,8 @@ Les prédicats `requires_prerequisite_axis` (fermeture transitive des prérequis
 
 ### Limites connues
 
-- Le Hub **ne valide pas** l'existence d'une URN de clause (aucun registre de clauses dans `data/kb`) : seule la forme de l'URN est contrôlée.
-- Trois identifiants de triplets du Hub sont dupliqués (`tr-014` à `tr-016`) depuis avant la migration : signalés par `catalog-check` (avertissement), non renumérotés (des consommateurs citent ces identifiants).
+- **Registre des clauses KB (`data/kb/ontology/clause_controls.json`)** : chaque URN de clause (`urn:archinex:kb:clause:*`) citée dans `governed_by_clauses` ou `rule_cards[*].clauses` est enregistrée dans `data/kb/ontology/clause_controls.json` et rattachée à des contrôles existants dans `data/kb/controls/` ; `catalog-check` émet une **erreur** si une clause est absente du registre ou pointe vers un contrôle inexistant.
+- **Identifiants de triplets uniques** : la seconde occurrence historique de `tr-014` à `tr-016` (`infrastructure:server:baremetal → telecom:network:oob`, `telecom:network:oob → security:zone:oam`, `storage:csi:ceph_rbd_3replicas → security:crypto:luks2_kms_hsm`) a été renumérotée en `tr-014b` à `tr-016b` après vérification de l'absence de référence par identifiant dans le Hub et dans Archinex (`0` avertissement `duplicate_triplet_id`).
 - Après la migration, quatre règles d'origine Hub n'avaient pas d'implémentation dans le Rego d'Archinex. Deux ont disparu avec leurs feuilles doublons ; `deny_insecure_security_zone` est retirée de la feuille OAM (nom ombrelle, remplacé par les règles atomiques qui existent) ; `deny_shared_oob_network` est définie par sa fiche et implémentée côté Archinex.
 - Après la migration, ce catalogue est **modifié à la main** : `scripts/migrate_ontology_from_fixture.py` est historique et ne doit plus être rejoué sur le catalogue courant (il écraserait les corrections postérieures).
 - La règle `deny_unmediated_s6a_direct_flow` de la feuille IPsec perd son paramètre `required_mediation_hops` (identifiants de nœuds de scénario) : sans modèle de graphe (issue #196), elle est inerte tant que le consommateur ne fournit pas les instances.
