@@ -164,3 +164,246 @@ def test_audit_compliance_gaps_recognizes_satisfied_by(tmp_path):
     assert report["frameworks"]["NIS2"]["covered"] == 1
     assert report["frameworks"]["NIS2"]["uncovered"] == 0
     assert report["frameworks"]["NIS2"]["controls"][0]["implemented_by"] == ["P-008"]
+
+
+# --- Extended coverage for compliance_mapper helpers, reconciliation, frameworks & conformity snapshot ---
+
+
+def test_load_all_controls_and_keywords_edge_cases(tmp_path):
+    from pipelines.compliance_mapper import (
+        RegulatoryControl,
+        legal_text_matches,
+        load_control_keywords,
+    )
+
+    assert load_all_controls(tmp_path / "does-not-exist") == {}
+    assert load_control_keywords(str(tmp_path / "missing.yaml")) == {}
+
+    # Empty legal_text returns []
+    empty_ctrl = RegulatoryControl(
+        id="C1", framework="F", version="1", title="T", title_fr=None,
+        domain=["sec"], severity="mandatory", terms=[], source_ref=None, legal_text="",
+    )
+    assert legal_text_matches("anything here", empty_ctrl) == []
+
+    # Edge cases in controls dir: _ignored, README, no frontmatter, string domain/terms, bad YAML
+    d = tmp_path / "controls" / "TEST"
+    d.mkdir(parents=True)
+    (d / "_ignore.md").write_text("---\nid: IGN\n---\nbody", encoding="utf-8")
+    (d / "README.md").write_text("---\nid: IGN2\n---\nbody", encoding="utf-8")
+    (d / "no_fm.md").write_text("plain markdown without frontmatter", encoding="utf-8")
+    (d / "bad_yaml.md").write_text("---\nid: [unclosed\n---\nbody", encoding="utf-8")
+    (d / "STR-01.md").write_text(
+        "---\nid: STR-01\nframework: TEST\ndomain: security-ops\nterms: zero-trust\n---\nBody text\n",
+        encoding="utf-8",
+    )
+    loaded = load_all_controls(tmp_path / "controls")
+    assert set(loaded) == {"STR-01"}
+    assert loaded["STR-01"].domain == ["security-ops"]
+    assert loaded["STR-01"].terms == ["zero-trust"]
+
+    # Domain matching (string domain, substring match)
+    matches = match_text_to_controls(
+        title="Security ops",
+        text="unrelated body",
+        domain="security-ops-cloud",
+        controls=loaded,
+        threshold=0.15,
+    )
+    assert len(matches) == 1 and matches[0].matched_domains == ["security-ops"]
+
+
+def test_reconcile_kb_assets_dry_run_and_write(tmp_path):
+    from pipelines.compliance_mapper import reconcile_kb_assets
+
+    cdir = tmp_path / "controls" / "ISO27001"
+    cdir.mkdir(parents=True)
+    (cdir / "ISO-27001-A8-09.md").write_text(
+        "---\nid: ISO-27001-A8-09\nframework: ISO27001\ntitle: Config\ndomain: [ops]\nterms: [gitops]\n---\nBody\n",
+        encoding="utf-8",
+    )
+
+    ddir = tmp_path / "decisions"
+    ddir.mkdir(parents=True)
+    (ddir / "_template.md").write_text("---\nid: TPL\n---\n", encoding="utf-8")
+    (ddir / "no_fm.md").write_text("plain text", encoding="utf-8")
+    adr_path = ddir / "ADR-0001.md"
+    adr_path.write_text(
+        "---\nid: ADR-0001\ntitle: GitOps platform\ndomain: [ops]\nimplements_controls: ISO-27001-A8-09\n---\nUsing gitops.\n",
+        encoding="utf-8",
+    )
+    pat_dir = tmp_path / "patterns"
+    pat_dir.mkdir(parents=True)
+    pat_path = pat_dir / "PAT-CUSTOM.md"
+    pat_path.write_text(
+        "---\nid: PAT-CUSTOM\ntitle: GitOps sync\ndomain: [ops]\nterms: [gitops]\n---\nUsing gitops.\n",
+        encoding="utf-8",
+    )
+
+    # Dry run does not modify file on disk
+    dry = reconcile_kb_assets(tmp_path, dry_run=True)
+    assert dry["dry_run"] is True and dry["updated_assets_count"] == 1
+    assert dry["updated_assets"][0]["asset_id"] == "PAT-CUSTOM"
+    assert "implements_controls" not in pat_path.read_text(encoding="utf-8")
+
+    # Real run writes updated frontmatter
+    applied = reconcile_kb_assets(tmp_path, dry_run=False)
+    assert applied["dry_run"] is False and applied["updated_assets_count"] == 1
+    assert "ISO-27001-A8-09" in pat_path.read_text(encoding="utf-8")
+
+
+def test_audit_compliance_gaps_edge_cases_and_framework_filter(tmp_path):
+    cdir = tmp_path / "controls" / "FW1"
+    cdir.mkdir(parents=True)
+    (cdir / "_skip.md").write_text("---\nid: SKIP\n---\n", encoding="utf-8")
+    (cdir / "no_fm.md").write_text("plain", encoding="utf-8")
+    (cdir / "bad.md").write_text("---\nid: [broken\n---\n", encoding="utf-8")
+    (cdir / "FW1-1.md").write_text(
+        "---\nid: FW1-1\nframework: FW1\ntitle: C1\nsatisfied_by: P-1\n---\nBody\n",
+        encoding="utf-8",
+    )
+    (cdir / "FW2-1.md").write_text(
+        "---\nid: FW2-1\nframework: FW2\ntitle: C2\n---\nBody\n",
+        encoding="utf-8",
+    )
+    ddir = tmp_path / "decisions"
+    ddir.mkdir(parents=True)
+    (ddir / "_skip.md").write_text("---\nid: S\n---\n", encoding="utf-8")
+    (ddir / "no_fm.md").write_text("plain", encoding="utf-8")
+    (ddir / "bad.md").write_text("---\nid: [broken\n---\n", encoding="utf-8")
+    (ddir / "ADR-1.md").write_text(
+        "---\nid: ADR-1\nimplements_controls: FW2-1\n---\nBody\n",
+        encoding="utf-8",
+    )
+
+    filtered = audit_compliance_gaps(tmp_path, framework="FW1")
+    assert list(filtered["frameworks"]) == ["FW1"]
+    assert filtered["global_total"] == 1 and filtered["global_covered"] == 1
+
+    all_rep = audit_compliance_gaps(tmp_path)
+    assert all_rep["global_total"] == 2 and all_rep["global_covered"] == 2
+
+
+def test_applicable_frameworks_roundtrip_and_corrupt_meta(tmp_path, monkeypatch):
+    from pipelines.compliance_mapper import get_applicable_frameworks, set_applicable_frameworks
+
+    monkeypatch.chdir(tmp_path)
+    cdir = tmp_path / "data" / "kb" / "controls" / "NIS2"
+    cdir.mkdir(parents=True)
+    (cdir / "N1.md").write_text("---\nid: N1\nframework: NIS2\n---\nBody\n", encoding="utf-8")
+
+    # Fallback to all controls when no meta file
+    assert get_applicable_frameworks("eng-x") == ["NIS2"]
+
+    # Corrupt meta file -> falls back to all controls and can be overwritten by set
+    meta = tmp_path / "data" / "engagements" / "eng-x.meta.json"
+    meta.parent.mkdir(parents=True, exist_ok=True)
+    meta.write_text("{corrupt json", encoding="utf-8")
+    assert get_applicable_frameworks("eng-x") == ["NIS2"]
+
+    res = set_applicable_frameworks("eng-x", ["NIS2", "CRA"])
+    assert res["status"] == "ok" and res["applicable_frameworks"] == ["NIS2", "CRA"]
+    assert get_applicable_frameworks("eng-x") == ["NIS2", "CRA"]
+
+    # Updating preserves existing metadata
+    res2 = set_applicable_frameworks("eng-x", ["CRA"])
+    assert res2["applicable_frameworks"] == ["CRA"]
+    assert get_applicable_frameworks("eng-x") == ["CRA"]
+
+
+def test_domain_for_category_and_conformity_snapshot(tmp_path, monkeypatch):
+    from datetime import UTC, datetime
+    from unittest.mock import MagicMock
+
+    import pytest
+
+    from pipelines.compliance_mapper import (
+        _domain_for_category,
+        _load_engagement_data,
+        compute_framework_coverage,
+        to_conformity_snapshot,
+    )
+
+    assert _domain_for_category("Cyber Security") == "SECURITY"
+    assert _domain_for_category("Securite SI") == "SECURITY"
+    assert _domain_for_category("High Resilience") == "RESILIENCE"
+    assert _domain_for_category("Core Network") == "NETWORK"
+    assert _domain_for_category("Cloud Infrastructure") == "INFRASTRUCTURE"
+    assert _domain_for_category("System Architecture") == "ARCHITECTURE"
+    assert _domain_for_category("Data Protection") == "DATA"
+    assert _domain_for_category("IT Governance") == "GOVERNANCE"
+    assert _domain_for_category("Other") == "COMPLIANCE"
+
+    # Missing .lbug returns empty engagement data
+    assert _load_engagement_data("absent", tmp_path, tmp_path) == {"requirements": [], "compliance": {"items": []}}
+
+    # Existing .lbug invokes collect/build_data and handles ResolutionError gracefully
+    import pipelines.engagement.snapshot as eng_snap
+    import pipelines.knowledge_ref as kref
+    import tools.elicitation.repository as elic_repo
+
+    (tmp_path / "eng-live.lbug").write_text("stub", encoding="utf-8")
+    monkeypatch.setattr(elic_repo, "ElicitationRepository", MagicMock(return_value=MagicMock()))
+    monkeypatch.setattr(eng_snap, "collect", lambda repo, eng: {"raw": True})
+    monkeypatch.setattr(kref, "load_snapshot", MagicMock(side_effect=kref.ResolutionError("missing_snapshot", "no snap")))
+    monkeypatch.setattr(
+        eng_snap,
+        "build_data",
+        lambda raw, eng, cls, snap: {"requirements": [], "compliance": {"items": []}, "snap_was_none": snap is None},
+    )
+    loaded_live = _load_engagement_data("eng-live", tmp_path, tmp_path)
+    assert loaded_live["snap_was_none"] is True
+
+    # Invalid source_system rejected
+    with pytest.raises(ValueError, match="source_system is fixed"):
+        to_conformity_snapshot(engagement="eng-1", source_system="external", engagement_data={})
+
+    # Partial/invalid RequirementRef rejected
+    with pytest.raises(ValueError, match="partial or invalid RequirementRef"):
+        to_conformity_snapshot(
+            engagement="eng-1",
+            engagement_data={"requirements": [{"id": "REQ-1", "ref": {"sourceId": ""}}], "compliance": {"items": []}},
+        )
+
+    # Full snapshot with evacuated req, explicit ref, derived ref, asset evidence, decision evidence, framework filter
+    eng_data = {
+        "requirements": [
+            {"id": "REQ-EVAC", "disposition": {"status": "active", "value": "evacuated"}},
+            {
+                "id": "REQ-1",
+                "text": "Encrypt traffic",
+                "category": "security",
+                "ref": {"sourceId": "rfp:lot-1", "requirementKey": "REQ-1", "version": 2},
+            },
+            {"id": "REQ-2", "text": "Document DRP", "category": "resilience"},
+            {"id": "REQ-3", "text": "Open item", "category": "other"},
+        ],
+        "compliance": {
+            "items": [
+                {"requirement_id": "REQ-1", "framework": "NIS2", "status": "allocated", "assets": ["ADR-0001"]},
+                {"requirement_id": "REQ-2", "framework": "NIS2", "status": "allocated", "assets": [], "decisions": ["D-0001"]},
+                {"requirement_id": "REQ-3", "framework": "NIS2", "status": "proposed", "decisions": ["D-0002"]},
+                {"requirement_id": "REQ-3", "framework": "ISO27001", "status": "allocated", "assets": ["ADR-0002"]},
+            ]
+        },
+    }
+    snap = to_conformity_snapshot(
+        engagement="eng-1",
+        framework="NIS2",
+        now=datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC),
+        engagement_data=eng_data,
+    )
+    assert snap["schemaVersion"] == "4.0"
+    assert snap["createdAt"] == "2026-01-02T03:04:05Z"
+    assert snap["snapshotId"].startswith("kh-eng-1-nis2-")
+    reqs = {r["id"]: r for r in snap["data"]["requirements"]}
+    assert set(reqs) == {"REQ-1", "REQ-2", "REQ-3"}
+    assert reqs["REQ-1"]["status"] == "allocated"
+    assert reqs["REQ-1"]["evidence"][0]["mode"] == "architecture-model"
+    assert reqs["REQ-2"]["status"] == "allocated"
+    assert reqs["REQ-2"]["evidence"][0]["mode"] == "document-review"
+    assert reqs["REQ-3"]["status"] == "identified" and reqs["REQ-3"]["evidence"] == []
+
+    # compute_framework_coverage wrapper
+    cov = compute_framework_coverage(["MISSING"], tmp_path)
+    assert cov["MISSING"]["status"] == "missing"
