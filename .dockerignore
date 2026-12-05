@@ -29,7 +29,8 @@ htmlcov
 data/engagements
 data/staging
 data/*.db
-data/snapshots
+data/snapshots/*
+!data/snapshots/ontology_export.json
 
 # Embedding models are fetched (and verified) by the image build itself
 data/models
