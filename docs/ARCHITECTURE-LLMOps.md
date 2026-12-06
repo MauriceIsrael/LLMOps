@@ -275,7 +275,7 @@ flowchart LR
   S -. "propositions\n(instantané scellé, K7)" .-> HUB
 ```
 
-- **Archinex → Hub** : écriture dans l'engagement par l'API (membre, rôle, clé d'idempotence), reprise des projets existants par `import`, lecture des règles et des faits. Archinex extrait les faits des décisions (assisté) et affiche la cascade ; il n'ouvre aucun sujet lui-même.
+- **Archinex → Hub** : écriture dans l'engagement par l'API (membre, rôle, clé d'idempotence), reprise des projets existants par `import`, lecture des règles, des faits et du catalogue d'ontologie (`GET /api/knowledge/ontology/export`, 55/55 `rule_cards`). Archinex orchestre les **6 phases** (Phases 1–5 Design dont RAMS/FMECA & graphe de dépendances transitif, puis Phase 6 *Build & Réconciliation* terrain), et projette vers IPFM (ARM 1.6), Nautobot 3.x (`Planned`), Sylva GitOps (`HelmRelease`) et Document Engine (HLD).
 - **Hub → suite** : par fichiers scellés, jamais en RPC ; la suite ne connaît pas Archinex.
 - **Suite → Hub** : le canal de propositions existe depuis le contrat 1.33 (K7) : la suite **publie** un instantané scellé (`schemas/proposal_snapshot.schema.json`), le Hub le **lit** (`kb import-proposals`, `POST /api/knowledge/proposals/import` pour les clients qui portent le fichier) et chaque proposition devient un candidat relu par une personne ; `POST /api/knowledge/candidates` reste réservé aux clients non-suite. Qui consomme l'instantané d'engagement (adaptateur vers le graphe projeté, issue #40) reste à désigner.
 
