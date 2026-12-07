@@ -18,6 +18,13 @@ from pipelines.frameworks.coverage import (
 from pipelines.frameworks.ingest import write_manifest
 
 
+@pytest.fixture(autouse=True)
+def _isolate_governance_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Ensure prior integration tests leaving GOVERNANCE_DATABASE_URL do not shadow tmp_path owners.yaml."""
+    monkeypatch.delenv("GOVERNANCE_DATABASE_URL", raising=False)
+    monkeypatch.delenv("CANDIDATES_BACKEND", raising=False)
+
+
 def _write_owners(kb: Path, owners: dict[str, dict]) -> None:
     kb.mkdir(parents=True, exist_ok=True)
     (kb / "owners.yaml").write_text(yaml.safe_dump({"owners": owners}), encoding="utf-8")

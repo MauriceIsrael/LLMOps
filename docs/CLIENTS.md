@@ -66,13 +66,17 @@ Types for TypeScript clients: [`schemas/types.ts`](../schemas/types.ts); OpenAPI
 | Knowledge read | `GET /api/knowledge/search`, `GET /api/knowledge/context`, `POST /api/knowledge/check`, `GET /snapshot/latest`, `GET /api/knowledge/templates/{type}` | 1.0, 1.1 |
 | Enrichment cycle | `/api/knowledge/candidates…` (submit, review, comment, assign, promote), `GET /api/knowledge/events`, `GET /api/knowledge/reviews/inbox`, owners | 1.2–1.8 |
 | Regulations | `/api/frameworks/ingestions…`, `/api/compliance/…`, coverage declaration | 1.7 |
-| Similarity and reuse | `/api/knowledge/embeddings`, `/similar`, `/reuse-confirmations`, `/similarity-evals/…` (vectors are computed by **your** client; LLMOps has no model) | 1.9–1.12 |
+| Similarity and reuse | `/api/knowledge/embeddings`, `/similar`, `/reuse-confirmations`, `/similarity-evals/…` (client vectors supported; since 1.25 `POST /api/knowledge/similar` also encodes `query_text` server-side via local `fastembed` when the model is fetched) | 1.9–1.12, 1.25 |
 | Doctrine workshop and evaluations | `/api/knowledge/checks/simulate`, `/evals/…`, `/verdict-feedback` | 1.6 |
 | RFP helpers (legacy) | `/api/rfp/shred-to-candidates`, `/api/documents/zero-draft-blueprint` | supported, frozen |
 | Writing assistance | `POST /api/prose/suggest-batch` (used by the Document Engine): grounded excerpts of the doctrine, or no draft | 1.x |
 | Citable reference (K3) | `GET /api/knowledge/assets/{id}?version=` — resolves `{knowledgeKey, version}` from a verified sealed snapshot, refuses an absent version | 1.15 |
 | Health, publication | `GET /api/knowledge/health`, `POST /api/knowledge/publications` | 1.8 |
 | Engagement part | `/api/elicitation/*`, `/api/arbitration/*` | in service (the 1.13 deprecation was cancelled by 1.14; the Hub holds the engagement base, [ADR-KH-01 A10](adr/ADR-KH-01-contrats-exposes.md)) |
+| Managed engagements & cascade | `/api/engagements/{id}/*` (members, requirements, subjects, statements, decisions, facts, rules, lineage, exports) | 1.16–1.35 |
+| Conformity & coverage gaps | `GET /api/compliance/conformity-snapshot` (`schemaVersion: "4.0"`), `/api/rfp/coverage-gaps` | 1.36, 1.40–1.41 |
+| Federating ontology | `GET /api/knowledge/ontology`, `/export`, `/{urn}` | 1.42 |
+| Governance RBAC & audit | `GET /.well-known/jwks.json`, `/api/knowledge/delegations`, `/api/knowledge/auth/revoke`, `/api/knowledge/audit`, `/api/knowledge/freshness` | 1.36–1.39 |
 
 Full specification, bodies and status codes: [`contracts/knowledge-hub-api-v1.md`](contracts/knowledge-hub-api-v1.md); MCP tools and response shapes: [`INTERFACE.md`](INTERFACE.md).
 

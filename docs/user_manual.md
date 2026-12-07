@@ -49,8 +49,8 @@ GRAPH_BACKEND=ladybug poetry run python -m pipelines.ingestion.migrate_adr0015
 ## 3. Validation de Non-Régression & Tests
 
 ```bash
-# Exécution de l'ensemble de la suite de tests déterministes (78 unitaires, 20 contrats, 18 équivalence)
-poetry run pytest -m deterministic -v
+# Exécution de l'ensemble de la suite de tests déterministes (unitaires, contrats, intégration, e2e — >1 500 tests)
+poetry run pytest tests --ignore=tests/evals -q
 
 # Exécution des benchmarks et tests d'évaluation sémantique DeepEval
 poetry run python tests/bench/harness.py

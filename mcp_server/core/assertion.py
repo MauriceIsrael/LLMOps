@@ -216,7 +216,12 @@ class JWKSRegistry:
             logger.warning("ARCHINEX_JWKS_URL must be https (or http on loopback); no key is trusted from %s", url)
             return False
         try:
-            with urllib.request.urlopen(url, timeout=5) as response:  # noqa: S310 - scheme checked above
+            opener = (
+                urllib.request.build_opener(urllib.request.ProxyHandler({}))
+                if loopback
+                else urllib.request.build_opener()
+            )
+            with opener.open(url, timeout=5) as response:  # noqa: S310 - scheme checked above
                 text = response.read(1_000_000).decode("utf-8")
         except Exception as exc:  # network, TLS, decoding: trust nothing new
             logger.warning("ARCHINEX_JWKS_URL: cannot fetch %s (%s); no key is trusted from it", url, exc)
