@@ -298,7 +298,7 @@ data/
 ```
 
 ### 7.2 Découverte Dynamique & Routage des Connexions (`open_connection`)
-- **Découverte Automatique (`discover_engagements`)** : Les bases d'engagement sont découvertes dynamiquement par scan du répertoire `data/engagements/*.lbug` (et compatibilité `.kuzu`).
+- **Découverte Automatique (`discover_engagements`)** : Les bases d'engagement sont découvertes dynamiquement par scan du répertoire `data/engagements/*.lbug`.
 - **Routage & Sûreté des Connexions (`open_connection`)** :
   1. **Autorisation en premier** (`authorise(caller, scope)` est appelé avant toute résolution de fichier).\
   2. **Validation d'identifiant** : Format contraint à `[a-z0-9-]+` (rejet de `/`, `\`, `..`).
@@ -316,7 +316,7 @@ La structure du schéma graphique pour chaque plan est documentée de manière a
 
 La validation repose sur des tests d'intégration complets et des évaluations sémantiques :
 
-1. **Scénario Référent d'Élicitation Collaborative ([test_scenario_mcx.py](../tests/integration/test_scenario_nordwave_mcx.py)) :**
+1. **Scénario Référent d'Élicitation Collaborative ([test_scenario_nordwave_mcx.py](../tests/e2e/test_scenario_nordwave_mcx.py)) :**
    - Simulation bout-en-bout de 8 actes avec 3 architectes fictifs (*Amina Duarte*, *Rui Vasconcelos*, *Sofia Lindqvist*).
    - Génération automatisée d'un rapport de progression visuel complet projetant l'état réel du graphe à chaque étape (Maturity Boards, tables de preuves non-tronquées, diagrammes Mermaid).
 2. **DeepEval Metrics & Promptfoo Benchmarking (`tests/evals/`) :**

@@ -29,9 +29,9 @@ yourself because the server does not yet provide it.
 ## 1. The two things you connect to
 
 ```
-knowledge server   →  data/knowledge.lbug (or .kuzu)        principles, decisions, patterns,
+knowledge server   →  data/knowledge.lbug             principles, decisions, patterns,
                                                             questionnaires, glossary, compliance
-engagement server  →  data/engagements/<id>.lbug (or .kuzu) subjects, statements, questions,
+engagement server  →  data/engagements/<id>.lbug    subjects, statements, questions,
                                                             conflicts, per project
 ```
 

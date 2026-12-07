@@ -177,7 +177,7 @@ Exécution en **copie neuve** (`git worktree`), Python 3.13, dépendances du ver
 
 | | |
 |---|---|
-| Tests | 1331 |
+| Tests | 1580+ |
 | Échecs | **0** |
 | Ignorés | 6, tous documentés : modèle d'embedding local absent (4, `KB_SEMANTIC_EVAL=1`), backend SQL seulement (1), « le vrai blueprint n'est pas encore dans le dépôt » (1) |
 | Durée | environ 8-10 minutes |
